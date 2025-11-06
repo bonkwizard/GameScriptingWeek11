@@ -1,0 +1,171 @@
+import sys
+import pygame
+import random
+
+########################
+# Initialize Pygame
+########################
+pygame.init()
+
+# Screen dimensions
+SCREEN_WIDTH = 800
+SCREEN_HEIGHT = 600
+SIZE = (SCREEN_WIDTH, SCREEN_HEIGHT)
+
+#screen color
+screen_color = (0, 0, 0)
+
+#screen size
+screen = pygame.display.set_mode(SIZE)
+#title
+pygame.display.set_caption("Jerma Clicker")
+
+# Import Image
+jerma = pygame.image.load("jerma.png")
+man = pygame.image.load("man.png")
+
+# Scale Image
+jerma = pygame.transform.scale(jerma, (100, 100))
+man = pygame.transform.scale(man, (100, 100))
+
+# Set Image Position
+iterator = 0
+numOfJermas = 5
+startX = []
+startY = []
+speed = []
+powerUpX = random.randint(0, SCREEN_WIDTH - man.get_width())
+powerUpY = random.randint(0, SCREEN_HEIGHT - man.get_height())
+powerUpSpeed = []
+
+while iterator < numOfJermas:
+   startX.append(random.randint(0, SCREEN_WIDTH - jerma.get_width() + 1))
+   startY.append(0 - random.randint(jerma.get_height(), jerma.get_height() * 2))
+   speed.append(random.random() + float(random.uniform(0.5, 1) + 0.05))
+   iterator += 1
+  
+replayscreen = False
+lastUpdateTime = pygame.time.get_ticks()
+powerUpStart = False
+powerUpAppear = 0
+powerUpDuration = 0
+powerUpCooldown = 0
+powerUpSpeedMin = 0.5
+powerUpSpeedMax = 1.0
+powerUpIncrease = 0.05
+
+# Play again
+bigFont = pygame.font.SysFont(None, 200)
+playAgainText = bigFont.render("Play Again", True, (0, 200, 0))
+paX = SCREEN_WIDTH/2 - playAgainText.get_rect().width/2
+
+# Play again box
+smallFont = pygame.font.SysFont(None, 100)
+yesText = smallFont.render("Yes", True, (0, 200, 0))
+yesX = SCREEN_WIDTH/4 - yesText.get_rect().width/2
+noText = smallFont.render("No", True, (0, 200, 0))
+noX = SCREEN_WIDTH - SCREEN_WIDTH/4 - noText.get_rect().width/2
+
+########################
+# Game Loop
+########################
+
+gameOver = False
+
+while not gameOver:
+
+    # ---------------- Check Time
+    currentTime = pygame.time.get_ticks()
+    dt = (currentTime - lastUpdateTime) / 1000.0
+    # ---------------- Check Events
+    for event in pygame.event.get():
+       if event.type == pygame.QUIT:
+          gameOver = True
+
+    # ---------------- Check Clicks
+
+    if pygame.mouse.get_pressed()[0]:
+      coords = pygame.mouse.get_pos()
+      if replayscreen == False:
+        iterator = 0
+        while iterator < numOfJermas:
+          if coords[0] >= startX[iterator] and coords[0] <= startX[iterator] + jerma.get_width() and coords[1] >= startY[iterator] and coords[1] <= startY[iterator] + jerma.get_height():
+            startX[iterator] = random.randint(0, SCREEN_WIDTH - jerma.get_width() + 1)
+            startY[iterator] = 0 - random.randint(jerma.get_height(), jerma.get_height() * 2)
+            speed[iterator] = random.random() + float(random.uniform(powerUpSpeedMin, powerUpSpeedMax) + powerUpIncrease)
+            break
+          iterator += 1
+        #check power up
+        if coords[0] >= powerUpX and coords[0] <= powerUpX + man.get_width() and coords[1] >= powerUpY and coords[1] <= powerUpY + man.get_height():
+          powerUpStart = True
+      else:
+        #check yes
+        if coords[0] >= yesX and coords[0] <= yesX + yesText.get_rect().width and coords[1] >= 450 and coords[1] <= 450 + yesText.get_rect().height:
+          iterator = 0
+          while iterator < numOfJermas:
+             startX[iterator] = random.randint(0, SCREEN_WIDTH - jerma.get_width() + 1)
+             startY[iterator] = 0 - random.randint(jerma.get_height(), jerma.get_height() * 2)
+             speed[iterator] = random.random() + float(random.uniform(powerUpSpeedMin, powerUpSpeedMax) + powerUpIncrease)
+             iterator += 1
+          replayscreen = False
+        #check no
+        if coords[0] >= noX and coords[0] <= noX + noText.get_rect().width and coords[1] >= 450 and coords[1] <= 450 + noText.get_rect().height:
+          gameOver = True
+
+  
+    # ---------------- Update Stuff
+    if replayscreen == False:
+      iterator = 0
+      while iterator < numOfJermas:
+         if startY[iterator] + jerma.get_height() > SCREEN_HEIGHT:
+           replayscreen = True
+           break
+         startY[iterator] += speed[iterator]
+         iterator += 1
+      #update power up
+      if powerUpStart == True:
+        powerUpAppear = 1
+        powerUpSpeedMin = 0.001
+        powerUpSpeedMax = 0.001
+        powerUpIncrease = 0
+        powerUpDuration += dt
+        if powerUpDuration >= 5000:
+          powerUpDuration = 0
+          powerUpSpeedMin = 0.5
+          powerUpSpeedMax = 1
+          powerUpIncrease = 0.05
+          powerUpStart = False
+
+      # power up cooldown
+      if powerUpAppear == 1:
+        powerUpCooldown += dt
+        if powerUpCooldown >= 10000:
+          #reset power up
+          powerUpX = random.randint(0, SCREEN_WIDTH - man.get_width())
+          powerUpY = random.randint(0, SCREEN_HEIGHT - man.get_height())
+          powerUpCooldown = 0
+          powerUpAppear = 0
+    # ---------------- Draw Stuff
+    if replayscreen == False:
+      screen.fill(screen_color)
+      iterator = 0
+      while iterator < numOfJermas:
+         screen.blit(jerma, (startX[iterator], startY[iterator]))
+         iterator += 1
+  
+      iterator = 0
+      
+      #draw power up
+      if powerUpAppear == 0:
+        screen.blit(man, (powerUpX, powerUpY))
+      
+    else:
+      screen.fill((200, 0, 0))
+
+      screen.blit(playAgainText, (paX, 150))
+      screen.blit(yesText, (yesX, 450))
+      screen.blit(noText, (noX, 450))
+  
+    pygame.display.flip()
+  
+pygame.display.quit()
